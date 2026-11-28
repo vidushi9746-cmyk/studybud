@@ -5,6 +5,7 @@ import { AccessibilityProvider } from "@/components/AccessibilityProvider";
 import AccessibilityPanel from "@/components/AccessibilityPanel";
 import KeyboardShortcuts from "@/components/KeyboardShortcuts";
 import Onboarding from "@/components/Onboarding";
+import OfflineSupport from "@/components/OfflineSupport";
 import { A11Y_BOOT_SCRIPT } from "@/lib/a11ySettings";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -20,6 +21,7 @@ const atkinson = Atkinson_Hyperlegible({
 
 export const metadata: Metadata = {
   title: "StudyBud — Accessibility-First Adaptive Learning Companion",
+  applicationName: "StudyBud",
   description:
     "An adaptive learning companion powered by Gemma 4. Enter study material, receive accessible explanations, take quizzes, and master missed concepts.",
 };
@@ -47,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to main content
         </a>
         <AccessibilityProvider>
+          <OfflineSupport />
           {children}
           <AccessibilityPanel />
           <KeyboardShortcuts />

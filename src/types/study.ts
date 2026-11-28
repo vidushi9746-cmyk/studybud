@@ -8,11 +8,13 @@ export interface ExtractedMaterial {
   text: string;
   pageCount?: number;
   description?: string; // Accessible description for images/diagrams
+  altText?: string; // One-sentence alt text for the image (editable by the student)
   isScannedPdf?: boolean;
   warning?: string;
 }
 
 export interface QuizQuestion {
+  hint?: string; // Gentle nudge that does not give the answer away
   id: number;
   question: string;
   options: string[];
@@ -110,6 +112,7 @@ export interface ExtractApiResponse {
   sourceName?: string;
   text: string;
   description?: string;
+  altText?: string;
   pageCount?: number;
   isScannedPdf?: boolean;
   warning?: string;

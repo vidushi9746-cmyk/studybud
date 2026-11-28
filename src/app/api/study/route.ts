@@ -85,6 +85,7 @@ function sanitizeQuizQuestions(items: unknown[]): QuizQuestion[] {
       correctAnswerIndex: correctIndex,
       concept: String(item.concept || 'General Concept'),
       explanation: String(item.explanation || 'Refer back to the study material for details.'),
+      hint: item.hint ? String(item.hint) : undefined,
     };
   });
 }
@@ -304,6 +305,7 @@ export async function POST(req: Request) {
         `- One single unambiguous correct choice (correctAnswerIndex: 0, 1, 2, or 3).`,
         `- Identify the specific core "concept" being tested (e.g., "Thylakoid Membrane Function", "Inertia", "RuBisCO Role").`,
         `- Include a friendly "explanation" for why the correct option is right and what common pitfall to avoid.`,
+        `- Include a short, encouraging "hint" (one sentence) that points the student toward the right idea WITHOUT stating or revealing the correct option.`,
       ];
 
       if (weakConcepts.length > 0) {
@@ -324,7 +326,8 @@ export async function POST(req: Request) {
         `    "options": ["Option A", "Option B", "Option C", "Option D"],`,
         `    "correctAnswerIndex": 0,`,
         `    "concept": "Name of concept",`,
-        `    "explanation": "Why this answer is correct..."`,
+        `    "explanation": "Why this answer is correct...",`,
+        `    "hint": "A gentle nudge that does not reveal the answer"`,
         `  }`,
         `]`
       );
