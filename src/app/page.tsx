@@ -18,9 +18,13 @@ import {
   History,
   FileText,
   Lightbulb,
+  Cpu,
 } from 'lucide-react';
 import Header from '@/components/Header';
-import TextToSpeech from '@/components/TextToSpeech';
+import ExplanationView from '@/components/ExplanationView';
+import FocusTimer from '@/components/FocusTimer';
+import NextStepCard from '@/components/NextStepCard';
+import { useA11y } from '@/components/AccessibilityProvider';
 import QuizPlayer from '@/components/QuizPlayer';
 import RevisionSection from '@/components/RevisionSection';
 import ProgressSection from '@/components/ProgressSection';
@@ -55,6 +59,7 @@ import {
 } from '@/types/study';
 
 export default function StudyBudHome() {
+  const { settings: a11y, scrollBehavior, announce } = useA11y();
   // Client hydration safe state
   const [isClient, setIsClient] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_PREFERENCES);
@@ -94,6 +99,21 @@ export default function StudyBudHome() {
   const quizRef = useRef<HTMLDivElement>(null);
   const revisionRef = useRef<HTMLDivElement>(null);
 
+  // Bring a new result into view (respecting reduced motion / the "scroll to results" setting) and tell screen readers
+  const revealSection = (ref: React.RefObject<HTMLElement | null>, message: string) => {
+    announce(message);
+    setTimeout(() => {
+      const el = ref.current;
+      if (!el || !a11y.autoScroll) return;
+      el.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
+      const heading = el.querySelector<HTMLElement>('h2, h3');
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+    }, 150);
+  };
+
   // Initial load: safely pull from localStorage and check backend health
   useEffect(() => {
     setIsClient(true);
@@ -104,15 +124,6 @@ export default function StudyBudHome() {
     setWeakConcepts(getStoredWeakConcepts());
     setQuizHistory(getStoredQuizHistory());
     setStudyHistory(getStoredStudyHistory());
-
-    // Apply accessibility settings to HTML root
-    document.documentElement.setAttribute('data-font-size', prefs.fontSize);
-    document.documentElement.setAttribute('data-dyslexic', String(prefs.dyslexicFont));
-    if (prefs.highContrast) {
-      document.documentElement.setAttribute('data-contrast', 'high');
-    } else {
-      document.documentElement.removeAttribute('data-contrast');
-    }
 
     // Health check with server
     fetch('/api/study')
@@ -132,19 +143,6 @@ export default function StudyBudHome() {
     setPreferences(updated);
     saveStoredPreferences(updated);
 
-    if (updates.fontSize) {
-      document.documentElement.setAttribute('data-font-size', updates.fontSize);
-    }
-    if (typeof updates.dyslexicFont === 'boolean') {
-      document.documentElement.setAttribute('data-dyslexic', String(updates.dyslexicFont));
-    }
-    if (typeof updates.highContrast === 'boolean') {
-      if (updates.highContrast) {
-        document.documentElement.setAttribute('data-contrast', 'high');
-      } else {
-        document.documentElement.removeAttribute('data-contrast');
-      }
-    }
     if (updates.language) {
       setLanguage(updates.language);
     }
@@ -217,9 +215,7 @@ export default function StudyBudHome() {
       saveStudySessionRecord(historyItem);
       setStudyHistory(getStoredStudyHistory());
 
-      setTimeout(() => {
-        explanationRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
+      revealSection(explanationRef, 'Your explanation is ready.');
     } catch (err: any) {
       setApiError(err.message || 'Error communicating with Gemma. Please try again.');
     } finally {
@@ -261,9 +257,7 @@ export default function StudyBudHome() {
 
       setQuizQuestions(data.quiz);
 
-      setTimeout(() => {
-        quizRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
+      revealSection(quizRef, 'Your quiz is ready.');
     } catch (err: any) {
       setApiError(err.message || 'Error generating quiz. Please try again.');
     } finally {
@@ -324,9 +318,7 @@ export default function StudyBudHome() {
 
       setRevisionContent(data.revision);
 
-      setTimeout(() => {
-        revisionRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
+      revealSection(revisionRef, 'Your revision lesson is ready.');
     } catch (err: any) {
       setApiError(err.message || 'Error generating revision.');
     } finally {
@@ -359,9 +351,33 @@ export default function StudyBudHome() {
     }
   };
 
+  // Keyboard shortcut actions (see KeyboardShortcuts.tsx)
+  const actionsRef = useRef<Record<string, () => void>>({});
+  actionsRef.current = {
+    explain: () => {
+      if (material.trim() && !isExplaining) handleExplain();
+      else announce('Add some study material first, then press E.');
+    },
+    quiz: () => {
+      if (material.trim() && !isGeneratingQuiz) handleGenerateQuiz();
+      else announce('Add some study material first, then press Q.');
+    },
+    question: () => {
+      setActiveTab('workspace');
+      setTimeout(() => document.getElementById('study-question-input')?.focus(), 50);
+    },
+    'tab-workspace': () => setActiveTab('workspace'),
+    'tab-progress': () => setActiveTab('progress'),
+  };
+  useEffect(() => {
+    const onAction = (e: Event) => actionsRef.current[(e as CustomEvent<string>).detail]?.();
+    window.addEventListener('studybud:action', onAction);
+    return () => window.removeEventListener('studybud:action', onAction);
+  }, []);
+
   if (!isClient) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#faf7f2] dark:bg-[#151319]">
+      <div className="min-h-screen flex items-center justify-center" role="status">
         <div className="flex items-center gap-3 text-stone-800 dark:text-stone-200 font-medium">
           <span className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
           Loading StudyBud...
@@ -372,37 +388,35 @@ export default function StudyBudHome() {
 
   return (
     <div className="min-h-screen flex flex-col transition-colors">
-      <Header
-        modelName={modelName}
-        isModelReady={isModelReady}
-        preferences={preferences}
-        onUpdatePreferences={handleUpdatePreferences}
-      />
+      <Header />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 outline-none">
         {/* Welcoming Hero Header */}
+        {!a11y.focusMode && (
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 mb-2.5 shadow-2xs">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-2xl text-sm font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 mb-2.5 shadow-2xs">
               <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
               <span>Adaptive Study Companion • Powered by Google Gemma 4</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
               Master Any Subject, Step by Step
             </h1>
-            <p className="text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-xl">
+            <p className="text-base text-stone-600 dark:text-stone-400 mt-1 max-w-xl">
               Turn lecture slides, textbook notes, diagrams, videos, and audio into grounded explanations, interactive quizzes, and adaptive revision.
             </p>
           </div>
         </div>
+        )}
 
         {/* Navigation Tabs */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200/80 dark:border-stone-800 pb-3">
-          <nav className="flex items-center gap-2" aria-label="StudyBud main navigation">
+          <nav className="flex flex-wrap items-center gap-2" aria-label="StudyBud main navigation">
             <button
               type="button"
               onClick={() => setActiveTab('workspace')}
-              className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+              aria-current={activeTab === 'workspace' ? 'page' : undefined}
+              className={`px-4 py-2 rounded-2xl text-sm sm:text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'workspace'
                   ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/20'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -415,7 +429,8 @@ export default function StudyBudHome() {
             <button
               type="button"
               onClick={() => setActiveTab('progress')}
-              className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+              aria-current={activeTab === 'progress' ? 'page' : undefined}
+              className={`px-4 py-2 rounded-2xl text-sm sm:text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'progress'
                   ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/20'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -424,7 +439,7 @@ export default function StudyBudHome() {
               <History className="w-4 h-4" />
               Learning Progress & History
               {weakConcepts.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">
+                <span className="px-1.5 py-0.2 rounded-full text-sm font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">
                   {weakConcepts.length}
                 </span>
               )}
@@ -435,7 +450,7 @@ export default function StudyBudHome() {
         {/* Global Error Banner */}
         {apiError && (
           <div
-            className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-sm flex items-start gap-3 shadow-xs"
+            className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-base flex items-start gap-3 shadow-xs"
             role="alert"
           >
             <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -446,7 +461,7 @@ export default function StudyBudHome() {
             <button
               type="button"
               onClick={() => setApiError(null)}
-              className="text-xs font-semibold px-2 py-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900 cursor-pointer"
+              className="text-sm font-semibold px-2 py-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900 cursor-pointer"
             >
               Dismiss
             </button>
@@ -464,18 +479,33 @@ export default function StudyBudHome() {
           />
         ) : (
           <div className="space-y-8">
+            {/* ONE CLEAR NEXT STEP (+ timer in focus mode) */}
+            <NextStepCard
+              hasMaterial={material.trim().length > 0}
+              hasExplanation={!!explanation}
+              hasQuiz={!!quizQuestions}
+              hasRevision={!!revisionContent}
+              busy={isExplaining || isGeneratingQuiz || isRevising}
+              onLoadSample={() => handleLoadSample(SAMPLE_LESSONS[0].id)}
+              onExplain={handleExplain}
+              onQuiz={handleGenerateQuiz}
+              onJumpToQuiz={() => revealSection(quizRef, 'Jumped to your quiz.')}
+            />
+            {a11y.focusMode && <FocusTimer />}
+
             {/* PROMINENT SAMPLE LESSONS STARTER DECK */}
+            {!a11y.focusMode && (
             <section aria-labelledby="sample-lessons-heading" className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <h2
                     id="sample-lessons-heading"
-                    className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5"
+                    className="text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5"
                   >
                     <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                     Quick Start with Sample Lessons
                   </h2>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                  <p className="text-sm text-stone-600 dark:text-stone-400">
                     Explore StudyBud immediately using curated curriculum lessons.
                   </p>
                 </div>
@@ -488,29 +518,29 @@ export default function StudyBudHome() {
                     className="group relative flex flex-col justify-between p-5 rounded-3xl bg-white/90 dark:bg-stone-900/90 border border-stone-200/90 dark:border-stone-800 hover:border-indigo-400 dark:hover:border-indigo-600/60 shadow-xs hover:shadow-md transition-all"
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 shadow-2xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 shadow-2xs">
                           <span>{sample.emoji}</span>
                           <span>{sample.subject}</span>
                         </span>
-                        <span className="text-[11px] text-stone-400 font-mono">Sample Deck</span>
+                        <span className="text-sm text-stone-600 font-mono">Sample Deck</span>
                       </div>
                       <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                         {sample.title}
                       </h3>
-                      <p className="text-xs text-stone-600 dark:text-stone-400 mt-1.5 leading-relaxed">
+                      <p className="text-sm text-stone-600 dark:text-stone-400 mt-1.5 leading-relaxed">
                         {sample.summary}
                       </p>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800/80 flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 truncate max-w-[210px] sm:max-w-xs">
+                    <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800/80 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm text-stone-600 dark:text-stone-400 max-w-full sm:max-w-xs">
                         Focus: {sample.suggestedQuestion}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleLoadSample(sample.id)}
-                        className="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 dark:text-indigo-300 dark:hover:text-white text-xs font-semibold transition-all inline-flex items-center gap-1.5 shrink-0 shadow-2xs cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 dark:text-indigo-300 dark:hover:text-white text-sm font-semibold transition-all inline-flex items-center gap-1.5 shrink-0 shadow-2xs cursor-pointer"
                       >
                         <span>Study Lesson</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -520,11 +550,12 @@ export default function StudyBudHome() {
                 ))}
               </div>
             </section>
+            )}
 
             {/* RESPONSIVE 8+4 WORKSPACE DASHBOARD */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* LEFT / MAIN WORKSPACE COLUMN (8 COLS) */}
-              <div className="lg:col-span-8 space-y-6">
+              <div className={`${a11y.focusMode ? "lg:col-span-12" : "lg:col-span-8"} space-y-6`}>
                 {/* 1. INPUT WORKSPACE CARD */}
                 <section
                   className="bg-white dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-xs transition-all space-y-5"
@@ -539,7 +570,7 @@ export default function StudyBudHome() {
                         <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                         Study Material Station
                       </h2>
-                      <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
+                      <p className="text-sm text-stone-600 dark:text-stone-400 mt-0.5">
                         Select a source format below to import or write your study notes.
                       </p>
                     </div>
@@ -571,9 +602,9 @@ export default function StudyBudHome() {
                   <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800 flex flex-wrap items-center justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-4">
                       {/* Language Selector */}
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Globe className="w-4 h-4 text-stone-600 dark:text-stone-400" />
-                        <label htmlFor="language-select" className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                        <label htmlFor="language-select" className="text-sm font-semibold text-stone-700 dark:text-stone-300">
                           Language:
                         </label>
                         <select
@@ -584,7 +615,7 @@ export default function StudyBudHome() {
                             setLanguage(newLang);
                             handleUpdatePreferences({ language: newLang });
                           }}
-                          className="text-xs font-semibold rounded-xl px-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-[#1e1b24] dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-2xs"
+                          className="text-sm font-semibold rounded-xl px-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-[#1e1b24] dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-2xs"
                         >
                           <option value="English" className="bg-white dark:bg-stone-900 text-[#1e1b24] dark:text-stone-100">English</option>
                           <option value="Hindi" className="bg-white dark:bg-stone-900 text-[#1e1b24] dark:text-stone-100">हिन्दी (Hindi)</option>
@@ -605,7 +636,7 @@ export default function StudyBudHome() {
                           }}
                           className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-stone-300 dark:border-stone-700"
                         />
-                        <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
+                        <span className="text-sm font-medium text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
                           <Lightbulb className="w-3.5 h-3.5 text-indigo-500" />
                           Simple Explanations (ELI5 Mode)
                         </span>
@@ -613,12 +644,12 @@ export default function StudyBudHome() {
                     </div>
 
                     {/* Action Buttons: Explain & Generate Quiz */}
-                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                    <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
                       <button
                         type="button"
                         onClick={handleGenerateQuiz}
                         disabled={isGeneratingQuiz || isExplaining || !material.trim()}
-                        className="px-4 py-2.5 rounded-2xl border border-stone-300/90 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-semibold text-xs transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs cursor-pointer"
+                        className="px-4 py-2.5 rounded-2xl border border-stone-300/90 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-semibold text-sm transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs cursor-pointer"
                       >
                         {isGeneratingQuiz ? (
                           <>
@@ -637,7 +668,7 @@ export default function StudyBudHome() {
                         type="button"
                         onClick={handleExplain}
                         disabled={isExplaining || isGeneratingQuiz || !material.trim()}
-                        className="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        className="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         {isExplaining ? (
                           <>
@@ -657,26 +688,27 @@ export default function StudyBudHome() {
               </div>
 
               {/* RIGHT / SIDEBAR COMPANION COLUMN (4 COLS) */}
+              {!a11y.focusMode && (
               <aside className="lg:col-span-4 space-y-5" aria-label="Study Session Companion">
                 {/* 1. ACTUAL SESSION WORKFLOW STEPPER */}
                 <div className="p-5 rounded-3xl bg-white/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800 shadow-xs space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    <h3 className="text-sm font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">
                       Study Session Stepper
                     </h3>
-                    <span className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 font-semibold">
+                    <span className="text-sm font-mono text-indigo-600 dark:text-indigo-400 font-semibold">
                       Live State
                     </span>
                   </div>
 
-                  <ol className="space-y-3.5 text-xs">
+                  <ol className="space-y-3.5 text-sm">
                     {/* Step 1: Material Ingestion */}
                     <li className="flex items-start gap-3">
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 ${
                           material.trim().length > 0
                             ? 'bg-emerald-600 text-white'
-                            : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'
+                            : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
                         }`}
                       >
                         {material.trim().length > 0 ? '✓' : '1'}
@@ -685,7 +717,7 @@ export default function StudyBudHome() {
                         <span className="font-semibold text-stone-900 dark:text-stone-100 block">
                           1. Ingest Material
                         </span>
-                        <span className="text-stone-500 dark:text-stone-400 text-[11px]">
+                        <span className="text-stone-600 dark:text-stone-400 text-sm">
                           {material.trim().length > 0
                             ? `${material.length} characters loaded`
                             : 'Awaiting notes, PDF, image, or video'}
@@ -696,12 +728,12 @@ export default function StudyBudHome() {
                     {/* Step 2: Conceptual Explanation */}
                     <li className="flex items-start gap-3">
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 ${
                           explanation
                             ? 'bg-emerald-600 text-white'
                             : isExplaining
                             ? 'bg-indigo-600 text-white animate-pulse'
-                            : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'
+                            : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
                         }`}
                       >
                         {explanation ? '✓' : '2'}
@@ -710,7 +742,7 @@ export default function StudyBudHome() {
                         <span className="font-semibold text-stone-900 dark:text-stone-100 block">
                           2. Conceptual Explanation
                         </span>
-                        <span className="text-stone-500 dark:text-stone-400 text-[11px]">
+                        <span className="text-stone-600 dark:text-stone-400 text-sm">
                           {explanation
                             ? 'Explanation generated'
                             : isExplaining
@@ -723,12 +755,12 @@ export default function StudyBudHome() {
                     {/* Step 3: Knowledge Check Quiz */}
                     <li className="flex items-start gap-3">
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 ${
                           quizQuestions
                             ? 'bg-emerald-600 text-white'
                             : isGeneratingQuiz
                             ? 'bg-indigo-600 text-white animate-pulse'
-                            : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'
+                            : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
                         }`}
                       >
                         {quizQuestions ? '✓' : '3'}
@@ -737,7 +769,7 @@ export default function StudyBudHome() {
                         <span className="font-semibold text-stone-900 dark:text-stone-100 block">
                           3. Knowledge Check
                         </span>
-                        <span className="text-stone-500 dark:text-stone-400 text-[11px]">
+                        <span className="text-stone-600 dark:text-stone-400 text-sm">
                           {quizQuestions
                             ? `${quizQuestions.length} questions active`
                             : isGeneratingQuiz
@@ -750,12 +782,12 @@ export default function StudyBudHome() {
                     {/* Step 4: Adaptive Revision */}
                     <li className="flex items-start gap-3">
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 ${
                           revisionContent
                             ? 'bg-emerald-600 text-white'
                             : isRevising
                             ? 'bg-indigo-600 text-white animate-pulse'
-                            : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'
+                            : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
                         }`}
                       >
                         {revisionContent ? '✓' : '4'}
@@ -764,7 +796,7 @@ export default function StudyBudHome() {
                         <span className="font-semibold text-stone-900 dark:text-stone-100 block">
                           4. Adaptive Revision
                         </span>
-                        <span className="text-stone-500 dark:text-stone-400 text-[11px]">
+                        <span className="text-stone-600 dark:text-stone-400 text-sm">
                           {revisionContent
                             ? 'Revision lesson active'
                             : isRevising
@@ -781,26 +813,26 @@ export default function StudyBudHome() {
                 {/* 2. REAL LEARNING PULSE (STRICTLY FROM ACTUAL DATA) */}
                 <div className="p-5 rounded-3xl bg-white/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800 shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    <h3 className="text-sm font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">
                       Learning Pulse
                     </h3>
                     <button
                       type="button"
                       onClick={() => setActiveTab('progress')}
-                      className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer"
+                      className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer"
                     >
                       View All
                     </button>
                   </div>
 
                   {quizHistory.length === 0 ? (
-                    <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 text-center text-xs text-stone-600 dark:text-stone-300 space-y-2 shadow-2xs">
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 text-center text-sm text-stone-600 dark:text-stone-300 space-y-2 shadow-2xs">
                       <p>Your learning progress will appear here after your first quiz.</p>
                       <button
                         type="button"
                         onClick={handleGenerateQuiz}
                         disabled={!material.trim() || isGeneratingQuiz}
-                        className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50 cursor-pointer"
+                        className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50 cursor-pointer"
                       >
                         Take a quiz to start tracking
                       </button>
@@ -809,23 +841,23 @@ export default function StudyBudHome() {
                     <div className="space-y-2.5">
                       <div className="grid grid-cols-3 gap-2 text-center">
                         <div className="p-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-2xs">
-                          <span className="text-[10px] text-stone-600 dark:text-stone-400 block font-semibold">Quizzes</span>
+                          <span className="text-sm text-stone-600 dark:text-stone-400 block font-semibold">Quizzes</span>
                           <span className="text-base font-bold text-[#1e1b24] dark:text-stone-100">{quizHistory.length}</span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-2xs">
-                          <span className="text-[10px] text-stone-600 dark:text-stone-400 block font-semibold">Avg Score</span>
+                          <span className="text-sm text-stone-600 dark:text-stone-400 block font-semibold">Avg Score</span>
                           <span className="text-base font-bold text-indigo-600 dark:text-indigo-400">
                             {Math.round(quizHistory.reduce((acc, curr) => acc + curr.percentage, 0) / quizHistory.length)}%
                           </span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-2xs">
-                          <span className="text-[10px] text-stone-600 dark:text-stone-400 block font-semibold">Weak</span>
+                          <span className="text-sm text-stone-600 dark:text-stone-400 block font-semibold">Weak</span>
                           <span className="text-base font-bold text-amber-700 dark:text-amber-400">{weakConcepts.length}</span>
                         </div>
                       </div>
 
                       {weakConcepts.length > 0 && (
-                        <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 text-[11px] text-amber-900 dark:text-amber-200 flex items-center justify-between">
+                        <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between">
                           <span>{weakConcepts.length} concept{weakConcepts.length > 1 ? 's' : ''} flagged for review</span>
                           <button
                             type="button"
@@ -840,17 +872,10 @@ export default function StudyBudHome() {
                   )}
                 </div>
 
-                {/* 3. ACCESSIBILITY & AUDIO TIP */}
-                <div className="p-4 rounded-3xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 text-xs text-indigo-950 dark:text-indigo-200 space-y-1.5 shadow-2xs">
-                  <div className="font-semibold flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    <span>Clean Audio Read-Aloud</span>
-                  </div>
-                  <p className="text-[11px] text-indigo-900/80 dark:text-indigo-300/80 leading-relaxed">
-                    StudyBud automatically strips emojis and markdown symbols before speech synthesis, so explanations sound natural and distraction-free.
-                  </p>
-                </div>
+                {/* 3. GENTLE STUDY TIMER */}
+                <FocusTimer compact />
               </aside>
+              )}
             </div>
 
             {/* SEPARATED LEARNING OUTPUTS SECTION */}
@@ -874,19 +899,17 @@ export default function StudyBudHome() {
                         >
                           Gemma 4 Explanation
                         </h3>
-                        <span className="text-xs text-stone-500 dark:text-stone-400">
+                        <span className="text-sm text-stone-600 dark:text-stone-400">
                           Language: {language} {simpleLanguage ? '• Simplified Mode' : ''}
                         </span>
                       </div>
                     </div>
 
-                    {/* Browser Text-to-Speech Player */}
-                    <TextToSpeech text={explanation} language={language} label="Read Aloud" />
-                  </div>
+</div>
 
                   {/* Multimodal Source and Alt-Text Note */}
                   {extractedMeta && extractedMeta.sourceType !== 'text' && (
-                    <div className="p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-xs text-emerald-950 dark:text-emerald-200 flex items-center justify-between gap-2 shadow-2xs">
+                    <div className="p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-sm text-emerald-950 dark:text-emerald-200 flex items-center justify-between gap-2 shadow-2xs">
                       <span className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                         <span>
@@ -894,7 +917,7 @@ export default function StudyBudHome() {
                         </span>
                       </span>
                       {extractedMeta.pageCount && (
-                        <span className="font-mono text-[11px] bg-emerald-200/70 dark:bg-emerald-900 px-2 py-0.5 rounded-full">
+                        <span className="font-mono text-sm bg-emerald-200/70 dark:bg-emerald-900 px-2 py-0.5 rounded-full">
                           {extractedMeta.pageCount} pages
                         </span>
                       )}
@@ -903,7 +926,7 @@ export default function StudyBudHome() {
 
                   {/* Adaptive Context Notice if weak concepts were sent */}
                   {explanationWeakConcepts.length > 0 && (
-                    <div className="p-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-xs text-indigo-950 dark:text-indigo-200 flex items-center gap-2 shadow-2xs">
+                    <div className="p-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-sm text-indigo-950 dark:text-indigo-200 flex items-center gap-2 shadow-2xs">
                       <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                       <span>
                         <strong>Personalized for you:</strong> Gemma adapted this explanation to connect and clarify your previous weak concepts: {explanationWeakConcepts.join(', ')}.
@@ -911,21 +934,19 @@ export default function StudyBudHome() {
                     </div>
                   )}
 
-                  {/* Markdown Rendered Explanation Body */}
-                  <div className="prose prose-sm dark:prose-invert max-w-none text-stone-800 dark:text-stone-200 leading-relaxed font-sans space-y-4">
-                    <ReactMarkdown>{formatExplanationForDisplay(explanation)}</ReactMarkdown>
-                  </div>
+                  {/* Explanation with read-aloud, rewrite tools and export */}
+                  <ExplanationView explanation={explanation} language={language} />
 
                   {/* Next step prompt */}
                   <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <span className="text-xs text-stone-500 dark:text-stone-400">
+                    <span className="text-sm text-stone-600 dark:text-stone-400">
                       Ready to test your understanding of this material?
                     </span>
                     <button
                       type="button"
                       onClick={handleGenerateQuiz}
                       disabled={isGeneratingQuiz}
-                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-transform active:scale-95 disabled:opacity-50 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs flex items-center gap-1.5 transition-transform active:scale-95 disabled:opacity-50 cursor-pointer"
                     >
                       <HelpCircle className="w-3.5 h-3.5" />
                       Take Knowledge Check Quiz
@@ -964,10 +985,16 @@ export default function StudyBudHome() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-stone-200/80 dark:border-stone-800/80 py-6 text-center text-xs text-stone-500 dark:text-stone-400 mt-12 bg-white/40 dark:bg-stone-950/40">
+      <footer className="border-t border-stone-200/80 dark:border-stone-800/80 py-6 text-center text-sm text-stone-600 dark:text-stone-400 mt-12 bg-white/40 dark:bg-stone-950/40">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>StudyBud • Powered by Google Gemma 4 &amp; @google/genai SDK</span>
-          <span>Accessibility-first • Device-local private learning history</span>
+          <span className="flex items-center gap-2">
+            <Cpu className="w-4 h-4" aria-hidden="true" />
+            <span>
+              AI model: <span className="font-mono">{modelName}</span> ({isModelReady ? 'connected' : 'checking connection'})
+            </span>
+          </span>
+          <span>Accessibility-first • Your learning history stays on this device</span>
         </div>
       </footer>
     </div>

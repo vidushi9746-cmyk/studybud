@@ -140,3 +140,24 @@ npm run start
 - **Speech Synthesis (TTS)**: Clean audio reading without reading emojis or formatting symbols aloud.
 - **Voice Recognition (STT)**: Microphone question input matching student language preference.
 - **Keyboard Navigation & ARIA**: Visible focus rings (`focus-visible:ring-amber-500`) and live announcements.
+
+## Accessibility
+
+StudyBud is designed to be comfortable for students with dyslexia, ADHD, low vision, motor and hearing differences, and for screen-reader and keyboard-only users. Everything is stored in the browser only (`localStorage`), never on a server.
+
+**Accessibility panel** (button in the header, or press `A`): six reading-style presets (for example "Easy reading", "Low vision", "Calm focus", "Keyboard only"), four themes (light, dark, sepia, high contrast), three fonts (Lexend, Atkinson Hyperlegible, OpenDyslexic), text size up to 200 percent, line, letter and word spacing, a reading ruler, calm mode, reduced motion, large touch targets and auto-scroll control.
+
+**Study flow**: a first-run "How do you like to read and learn?" dialog, one clear next step at a time, a Focus mode that hides everything except the current task, a gentle focus timer with no sound, and a weekly study rhythm with no streak pressure.
+
+**Read aloud**: sentence-by-sentence, current word highlighted in a fixed "Now reading" bar, back, next, pause, speed 0.6 to 2x and a voice picker. Explanations can be rewritten (shorter, simpler words, bullets, step by step, mind map) and exported as text, large print or PDF.
+
+**Keyboard shortcuts** (can be switched off): `?` help, `A` accessibility panel, `R` read aloud, `E` explain, `Q` quiz, `F` focus mode, `/` jump to the material box, `1` and `2` switch tabs.
+
+### Tests
+
+```bash
+npm run build
+npm run test:a11y   # Playwright + axe-core (WCAG 2.2 AA) in all four themes, keyboard, focus trap, 44px targets, 320px reflow at 200% text
+```
+
+Automated tests catch a lot but not everything. Please also test with a real screen reader (NVDA, VoiceOver) and with disabled students.
