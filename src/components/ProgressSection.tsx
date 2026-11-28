@@ -29,8 +29,38 @@ export default function ProgressSection({
         )
       : 0;
 
+  // Gentle "study rhythm": the last 7 days, shown as a calm checklist. No streak counter, nothing is ever "lost".
+  const dayKey = (t: number) => new Date(t).toDateString();
+  const activeDays = new Set([...quizHistory, ...studyHistory].map((x) => dayKey(x.timestamp)));
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return { label: d.toLocaleDateString(undefined, { weekday: 'short' }), full: d.toLocaleDateString(undefined, { weekday: 'long' }), done: activeDays.has(d.toDateString()) };
+  });
+  const daysThisWeek = week.filter((d) => d.done).length;
+  const rhythmMessage =
+    daysThisWeek === 0
+      ? 'A fresh start. Even five minutes today counts.'
+      : daysThisWeek < 3
+        ? `You studied on ${daysThisWeek} ${daysThisWeek === 1 ? 'day' : 'days'} this week. Nice work. Short sessions add up.`
+        : `You studied on ${daysThisWeek} days this week. That is a steady rhythm. Rest days matter too.`;
   return (
     <div className="bg-white dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-xs transition-all space-y-6">
+      <section aria-labelledby="rhythm-heading" className="rounded-2xl border-2 border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 p-4">
+        <h4 id="rhythm-heading" className="font-bold text-stone-900 dark:text-stone-100">Your study rhythm this week</h4>
+        <p className="text-stone-700 dark:text-stone-300 mt-1">{rhythmMessage}</p>
+        <ul className="flex flex-wrap gap-2 mt-3" aria-label="Days studied in the last 7 days">
+          {week.map((d, i) => (
+            <li
+              key={i}
+              aria-label={`${d.full}: ${d.done ? 'studied' : 'rest day'}`}
+              className={`min-w-11 text-center rounded-xl px-2 py-1.5 border-2 font-semibold ${d.done ? 'bg-emerald-700 border-emerald-800 text-white' : 'bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-600 text-stone-700 dark:text-stone-300'}`}
+            >
+              <span aria-hidden="true">{d.label}{d.done ? ' ✓' : ''}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       {/* Header and Privacy/Storage Distinction Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-200/80 dark:border-stone-800">
         <div>
@@ -42,7 +72,7 @@ export default function ProgressSection({
               Your Learning Progress & History
             </h3>
           </div>
-          <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+          <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
             Track quiz attempts, identify recurring weak concepts, and review past explanations.
           </p>
         </div>
@@ -52,7 +82,7 @@ export default function ProgressSection({
           <button
             type="button"
             onClick={onClearAllData}
-            className="text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 self-start sm:self-auto"
+            className="text-sm text-rose-600 dark:text-rose-400 hover:text-rose-700 flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors focus-visible:ring-2 focus-visible:ring-rose-500 self-start sm:self-auto"
             title="Clear all stored local learning history"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -62,7 +92,7 @@ export default function ProgressSection({
       </div>
 
       {/* Storage Distinction Notice (Muted Sage Green) */}
-      <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex items-start gap-2.5 text-xs text-emerald-950 dark:text-emerald-200 shadow-2xs">
+      <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex items-start gap-2.5 text-sm text-emerald-950 dark:text-emerald-200 shadow-2xs">
         <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
         <div>
           <span className="font-semibold block mb-0.5">Device Storage (Private to you)</span>
@@ -73,19 +103,19 @@ export default function ProgressSection({
       {/* Overview Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-4 rounded-2xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-2xs">
-          <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">Quizzes Completed</span>
+          <span className="text-sm font-semibold text-stone-600 dark:text-stone-400">Quizzes Completed</span>
           <div className="text-2xl font-bold text-[#1e1b24] dark:text-stone-100 mt-1">{totalQuizzes}</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-2xs">
-          <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">Average Quiz Score</span>
+          <span className="text-sm font-semibold text-stone-600 dark:text-stone-400">Average Quiz Score</span>
           <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">
             {totalQuizzes > 0 ? `${averageScore}%` : '—'}
           </div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 shadow-2xs">
-          <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">Active Weak Concepts</span>
+          <span className="text-sm font-semibold text-stone-600 dark:text-stone-400">Active Weak Concepts</span>
           <div className="text-2xl font-bold text-amber-700 dark:text-amber-400 mt-1">
             {weakConcepts.length}
           </div>
@@ -94,13 +124,13 @@ export default function ProgressSection({
 
       {/* Weak Concepts List */}
       <div>
-        <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 mb-2.5 flex items-center gap-1.5">
+        <h4 className="text-base font-semibold text-stone-900 dark:text-stone-100 mb-2.5 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           Weak Concepts Identified for Adaptive Revision
         </h4>
 
         {weakConcepts.length === 0 ? (
-          <div className="p-4 rounded-2xl border border-dashed border-stone-200 dark:border-stone-800 text-center text-xs text-stone-500 dark:text-stone-400">
+          <div className="p-4 rounded-2xl border border-dashed border-stone-200 dark:border-stone-800 text-center text-sm text-stone-600 dark:text-stone-400">
             No weak concepts recorded yet. Take a quiz to let StudyBud discover topics you may need extra help with!
           </div>
         ) : (
@@ -108,10 +138,10 @@ export default function ProgressSection({
             {weakConcepts.map((item) => (
               <span
                 key={item.concept}
-                className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-full bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-xs text-indigo-950 dark:text-indigo-200 font-medium shadow-2xs"
+                className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-full bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-sm text-indigo-950 dark:text-indigo-200 font-medium shadow-2xs"
               >
                 <span>{item.concept}</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-indigo-200/70 dark:bg-indigo-900 text-indigo-900 dark:text-indigo-200 text-[10px] font-mono">
+                <span className="px-1.5 py-0.2 rounded-full bg-indigo-200/70 dark:bg-indigo-900 text-indigo-900 dark:text-indigo-200 text-sm font-mono">
                   {item.count}× missed
                 </span>
                 <button
@@ -131,13 +161,13 @@ export default function ProgressSection({
 
       {/* Recent Quizzes */}
       <div>
-        <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 mb-2.5 flex items-center gap-1.5">
+        <h4 className="text-base font-semibold text-stone-900 dark:text-stone-100 mb-2.5 flex items-center gap-1.5">
           <Award className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           Recent Quiz Results
         </h4>
 
         {quizHistory.length === 0 ? (
-          <div className="p-4 rounded-2xl border border-dashed border-stone-200 dark:border-stone-800 text-center text-xs text-stone-500 dark:text-stone-400">
+          <div className="p-4 rounded-2xl border border-dashed border-stone-200 dark:border-stone-800 text-center text-sm text-stone-600 dark:text-stone-400">
             No quiz attempts recorded yet.
           </div>
         ) : (
@@ -145,13 +175,13 @@ export default function ProgressSection({
             {quizHistory.slice(0, 5).map((q) => (
               <div
                 key={q.id}
-                className="p-3 rounded-2xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 flex items-center justify-between text-xs gap-3 shadow-2xs"
+                className="p-3 rounded-2xl bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 flex items-center justify-between text-sm gap-3 shadow-2xs"
               >
                 <div className="truncate flex-1">
                   <span className="font-semibold text-[#1e1b24] dark:text-stone-100 block truncate">
                     {q.materialTitle}
                   </span>
-                  <span className="text-stone-500 text-[11px]">
+                  <span className="text-stone-600 text-sm">
                     {new Date(q.timestamp).toLocaleDateString()} at{' '}
                     {new Date(q.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>

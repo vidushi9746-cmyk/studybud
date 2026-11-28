@@ -98,7 +98,7 @@ export default function QuizPlayer({
               Knowledge Check Quiz
             </h3>
           </div>
-          <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+          <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
             5 questions grounded directly in your study material. Answer all to identify concepts for adaptive revision.
           </p>
         </div>
@@ -113,10 +113,10 @@ export default function QuizPlayer({
                 return (
                   <span
                     key={q.id}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-mono font-semibold border transition-all ${
+                    className={`px-2.5 py-1 rounded-xl text-sm font-mono font-semibold border transition-all ${
                       isAnswered
                         ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                        : 'bg-stone-100 text-stone-500 border-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700'
+                        : 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700'
                     }`}
                   >
                     Q{idx + 1}
@@ -124,7 +124,7 @@ export default function QuizPlayer({
                 );
               })}
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-xs font-semibold text-[#1e1b24] dark:text-stone-300">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-sm font-semibold text-[#1e1b24] dark:text-stone-300">
               <span>{answeredCount}/{questions.length}</span>
               <div className="w-14 h-2 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
                 <div
@@ -143,7 +143,7 @@ export default function QuizPlayer({
                 return (
                   <span
                     key={q.id}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-mono font-bold border transition-all ${
+                    className={`px-2.5 py-1 rounded-xl text-sm font-mono font-bold border transition-all ${
                       isCorrect
                         ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                         : 'bg-rose-500 text-white border-rose-500 shadow-xs'
@@ -157,7 +157,7 @@ export default function QuizPlayer({
             </div>
 
             <div
-              className={`px-3 py-1 rounded-full text-xs font-bold border ${
+              className={`px-3 py-1 rounded-full text-sm font-bold border ${
                 result && result.percentage >= 80
                   ? 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
                   : result && result.percentage >= 60
@@ -201,15 +201,15 @@ export default function QuizPlayer({
             >
               {/* Question title & Concept tag */}
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-3">
-                <legend className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-start gap-2">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-stone-200/70 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                <legend className="text-base font-semibold text-stone-900 dark:text-stone-100 flex items-start gap-2">
+                  <span className="font-mono text-sm px-2 py-0.5 rounded-md bg-stone-200/70 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                     Q{qIndex + 1}
                   </span>
                   <span>{q.question}</span>
                 </legend>
 
                 {q.concept && (
-                  <span className="self-start text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 shrink-0 shadow-2xs">
+                  <span className="self-start text-sm font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 shrink-0 shadow-2xs">
                     {q.concept}
                   </span>
                 )}
@@ -235,7 +235,7 @@ export default function QuizPlayer({
                   return (
                     <label
                       key={optIndex}
-                      className={`flex items-center gap-3 p-3 rounded-xl border text-sm cursor-pointer transition-all ${optionStyle} ${
+                      className={`flex items-center gap-3 p-3 rounded-xl border text-base cursor-pointer transition-all ${optionStyle} ${
                         isSubmitted ? 'cursor-default' : ''
                       }`}
                     >
@@ -248,7 +248,7 @@ export default function QuizPlayer({
                         onChange={() => handleSelectOption(q.id, optIndex)}
                         className="w-4 h-4 text-indigo-600 focus:ring-indigo-500 border-stone-300 dark:border-stone-700"
                       />
-                      <span className="font-mono text-xs font-bold text-stone-500 dark:text-stone-400 uppercase">
+                      <span className="font-mono text-sm font-bold text-stone-600 dark:text-stone-400 uppercase">
                         {String.fromCharCode(65 + optIndex)}.
                       </span>
                       <span className="flex-1 text-[#1e1b24] dark:text-stone-100">{opt}</span>
@@ -268,7 +268,7 @@ export default function QuizPlayer({
               {/* Explanation after submission */}
               {isSubmitted && (
                 <div
-                  className={`mt-3 p-3 rounded-xl text-xs leading-relaxed border ${
+                  className={`mt-3 p-3 rounded-xl text-sm leading-relaxed border ${
                     isCorrect
                       ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-800 text-emerald-950 dark:text-emerald-200'
                       : 'bg-stone-100 dark:bg-stone-800 border-stone-200/80 dark:border-stone-700 text-[#1e1b24] dark:text-stone-200'
@@ -288,16 +288,16 @@ export default function QuizPlayer({
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
           {!isSubmitted ? (
             <div className="w-full flex items-center justify-between gap-3">
-              <span className="text-xs text-stone-500 dark:text-stone-400">
+              <span className="text-sm text-stone-600 dark:text-stone-400">
                 {!isAllAnswered ? `Answer all 5 questions to submit (${answeredCount}/5 complete)` : 'All questions answered!'}
               </span>
               <button
                 type="submit"
                 disabled={!isAllAnswered}
-                className={`px-5 py-2.5 rounded-2xl font-semibold text-sm shadow-md transition-all flex items-center gap-2 ${
+                className={`px-5 py-2.5 rounded-2xl font-semibold text-base shadow-md transition-all flex items-center gap-2 ${
                   isAllAnswered
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-500/20 active:scale-95'
-                    : 'bg-stone-200 dark:bg-stone-800 text-stone-400 dark:text-stone-600 cursor-not-allowed'
+                    : 'bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-600 cursor-not-allowed'
                 }`}
               >
                 Submit Answers
@@ -306,13 +306,13 @@ export default function QuizPlayer({
           ) : (
             <div className="w-full bg-gradient-to-r from-indigo-50/80 via-purple-50/40 to-emerald-50/50 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-emerald-950/30 border border-indigo-200/80 dark:border-indigo-800/60 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
               <div>
-                <h4 className="text-sm font-bold text-indigo-950 dark:text-indigo-100 flex items-center gap-1.5">
+                <h4 className="text-base font-bold text-indigo-950 dark:text-indigo-100 flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   {result && result.identifiedWeakConcepts.length > 0
                     ? `Adaptive Revision Ready (${result.identifiedWeakConcepts.length} concept${result.identifiedWeakConcepts.length > 1 ? 's' : ''} to review)`
                     : 'Perfect Score! All concepts mastered.'}
                 </h4>
-                <p className="text-xs text-indigo-900/80 dark:text-indigo-200/80 mt-0.5">
+                <p className="text-sm text-indigo-900/80 dark:text-indigo-200/80 mt-0.5">
                   {result && result.identifiedWeakConcepts.length > 0
                     ? `Gemma 4 will create a personalized revision lesson addressing: ${result.identifiedWeakConcepts.join(', ')}.`
                     : 'You aced this quiz! You can still request a revision or test another topic.'}
@@ -326,7 +326,7 @@ export default function QuizPlayer({
                     onRequestRevision(result.identifiedWeakConcepts, result.missedQuestions)
                   }
                   disabled={isRevising}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 shrink-0 transition-transform active:scale-95 disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-xs flex items-center gap-1.5 shrink-0 transition-transform active:scale-95 disabled:opacity-50"
                 >
                   {isRevising ? (
                     <>

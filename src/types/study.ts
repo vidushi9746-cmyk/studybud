@@ -65,7 +65,8 @@ export interface WeakConceptEntry {
 }
 
 export interface StudyApiRequest {
-  action: 'explain' | 'quiz' | 'revise' | 'health';
+  action: 'explain' | 'quiz' | 'revise' | 'transform' | 'health';
+  mode?: 'shorter' | 'simpler' | 'bullets' | 'mindmap' | 'steps';
   material?: string;
   question?: string;
   language?: SupportedLanguage;

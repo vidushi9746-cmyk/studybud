@@ -325,14 +325,30 @@ export default function UnifiedMaterialInput({
     <div className="space-y-4">
       {/* Multimodal Source Selectors with Capability Descriptions */}
       <div
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"
+        className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"
         role="tablist"
         aria-label="Study material input source options"
+        onKeyDown={(e) => {
+          // WAI-ARIA tabs pattern: arrow keys move between tabs, Home/End jump to first/last
+          if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+          const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
+          const i = tabs.findIndex((t) => t === document.activeElement);
+          if (i < 0) return;
+          e.preventDefault();
+          let next = i;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % tabs.length;
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + tabs.length) % tabs.length;
+          if (e.key === 'Home') next = 0;
+          if (e.key === 'End') next = tabs.length - 1;
+          tabs[next].focus();
+          tabs[next].click();
+        }}
       >
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'text'}
+          tabIndex={activeTab === 'text' ? 0 : -1}
           onClick={() => setActiveTab('text')}
           className={`flex flex-col items-start p-3 rounded-2xl text-left border transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500 ${
             activeTab === 'text'
@@ -348,8 +364,8 @@ export default function UnifiedMaterialInput({
               <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
             )}
           </div>
-          <span className="text-xs font-bold leading-tight">Pasted Text</span>
-          <span className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
+          <span className="text-sm font-bold leading-tight">Pasted Text</span>
+          <span className="text-sm text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
             Type or paste notes
           </span>
         </button>
@@ -358,6 +374,7 @@ export default function UnifiedMaterialInput({
           type="button"
           role="tab"
           aria-selected={activeTab === 'pdf'}
+          tabIndex={activeTab === 'pdf' ? 0 : -1}
           onClick={() => setActiveTab('pdf')}
           className={`flex flex-col items-start p-3 rounded-2xl text-left border transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500 ${
             activeTab === 'pdf'
@@ -373,8 +390,8 @@ export default function UnifiedMaterialInput({
               <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
             )}
           </div>
-          <span className="text-xs font-bold leading-tight">PDF Document</span>
-          <span className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
+          <span className="text-sm font-bold leading-tight">PDF Document</span>
+          <span className="text-sm text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
             Slides &amp; book chapters
           </span>
         </button>
@@ -383,6 +400,7 @@ export default function UnifiedMaterialInput({
           type="button"
           role="tab"
           aria-selected={activeTab === 'image'}
+          tabIndex={activeTab === 'image' ? 0 : -1}
           onClick={() => setActiveTab('image')}
           className={`flex flex-col items-start p-3 rounded-2xl text-left border transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500 ${
             activeTab === 'image'
@@ -398,8 +416,8 @@ export default function UnifiedMaterialInput({
               <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
             )}
           </div>
-          <span className="text-xs font-bold leading-tight">Image / Diagram</span>
-          <span className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
+          <span className="text-sm font-bold leading-tight">Image / Diagram</span>
+          <span className="text-sm text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
             Visual label extraction
           </span>
         </button>
@@ -408,6 +426,7 @@ export default function UnifiedMaterialInput({
           type="button"
           role="tab"
           aria-selected={activeTab === 'video'}
+          tabIndex={activeTab === 'video' ? 0 : -1}
           onClick={() => setActiveTab('video')}
           className={`flex flex-col items-start p-3 rounded-2xl text-left border transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500 ${
             activeTab === 'video'
@@ -423,8 +442,8 @@ export default function UnifiedMaterialInput({
               <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
             )}
           </div>
-          <span className="text-xs font-bold leading-tight">Video Lecture</span>
-          <span className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
+          <span className="text-sm font-bold leading-tight">Video Lecture</span>
+          <span className="text-sm text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
             YouTube direct video
           </span>
         </button>
@@ -433,6 +452,7 @@ export default function UnifiedMaterialInput({
           type="button"
           role="tab"
           aria-selected={activeTab === 'audio'}
+          tabIndex={activeTab === 'audio' ? 0 : -1}
           onClick={() => setActiveTab('audio')}
           className={`flex flex-col items-start p-3 rounded-2xl text-left border transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500 col-span-2 sm:col-span-1 ${
             activeTab === 'audio'
@@ -448,8 +468,8 @@ export default function UnifiedMaterialInput({
               <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
             )}
           </div>
-          <span className="text-xs font-bold leading-tight">Audio File</span>
-          <span className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
+          <span className="text-sm font-bold leading-tight">Audio File</span>
+          <span className="text-sm text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
             Lecture speech to text
           </span>
         </button>
@@ -457,7 +477,7 @@ export default function UnifiedMaterialInput({
 
       {/* Screen Reader and Visual Processing Status */}
       {/* Screen Reader and Visual Processing Status */}
-      <div aria-live="polite" className="text-xs">
+      <div aria-live="polite" className="text-sm">
         {isProcessing && (
           <div className="p-3.5 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800 text-indigo-950 dark:text-indigo-200 flex items-center gap-2.5 shadow-xs">
             <span className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0" />
@@ -474,7 +494,7 @@ export default function UnifiedMaterialInput({
             <button
               type="button"
               onClick={() => setUploadError(null)}
-              className="text-xs font-medium hover:underline text-rose-700 dark:text-rose-300 cursor-pointer"
+              className="text-sm font-medium hover:underline text-rose-700 dark:text-rose-300 cursor-pointer"
             >
               Dismiss
             </button>
@@ -486,7 +506,7 @@ export default function UnifiedMaterialInput({
 
       {/* 0. PASTED TEXT GUIDANCE BAY */}
       {activeTab === 'text' && (
-        <div className="p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-900/40 border border-stone-200/80 dark:border-stone-800 text-xs text-stone-600 dark:text-stone-300 flex items-center justify-between gap-3 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-900/40 border border-stone-200/80 dark:border-stone-800 text-sm text-stone-600 dark:text-stone-300 flex items-center justify-between gap-3 shadow-2xs">
           <div className="flex items-center gap-2">
             <span className="p-1 rounded-lg bg-indigo-100/70 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">
               <FileText className="w-3.5 h-3.5" />
@@ -495,7 +515,7 @@ export default function UnifiedMaterialInput({
               Type or paste your lecture notes, textbook chapters, or summary outline directly into the study workspace below.
             </span>
           </div>
-          <span className="text-[11px] text-stone-400 font-mono hidden sm:inline">
+          <span className="text-sm text-stone-600 font-mono hidden sm:inline">
             Direct Editor
           </span>
         </div>
@@ -516,8 +536,8 @@ export default function UnifiedMaterialInput({
             <FileUp className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100">Upload PDF Study Document</h4>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 max-w-md mx-auto">
+            <h4 className="text-base font-bold text-stone-900 dark:text-stone-100">Upload PDF Study Document</h4>
+            <p className="text-sm text-stone-600 dark:text-stone-400 mt-0.5 max-w-md mx-auto">
               Extracts text preserving page numbers. Includes automatic Gemma 4 OCR fallback for scanned pages (up to 20MB).
             </p>
           </div>
@@ -525,7 +545,7 @@ export default function UnifiedMaterialInput({
             type="button"
             onClick={() => pdfInputRef.current?.click()}
             disabled={isProcessing}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition-all inline-flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-xs transition-all inline-flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             Choose PDF File
@@ -548,8 +568,8 @@ export default function UnifiedMaterialInput({
             <ImageIcon className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100">Upload Textbook Image or Diagram</h4>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 max-w-md mx-auto">
+            <h4 className="text-base font-bold text-stone-900 dark:text-stone-100">Upload Textbook Image or Diagram</h4>
+            <p className="text-sm text-stone-600 dark:text-stone-400 mt-0.5 max-w-md mx-auto">
               Gemma 4 describes the diagram visually, transcribes labels and handwritten notes, and extracts core concepts (PNG, JPEG, WebP, up to 10MB).
             </p>
           </div>
@@ -557,7 +577,7 @@ export default function UnifiedMaterialInput({
             type="button"
             onClick={() => imageInputRef.current?.click()}
             disabled={isProcessing}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition-all inline-flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-xs transition-all inline-flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             Choose Image File
@@ -580,11 +600,11 @@ export default function UnifiedMaterialInput({
           {/* YouTube Direct Video Understanding Section */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <label htmlFor="video-url-input" className="text-xs font-semibold text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
+              <label htmlFor="video-url-input" className="text-sm font-semibold text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
                 <Video className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 <span>Public YouTube Lecture URL</span>
               </label>
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
+              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
                 <Globe className="w-3 h-3" />
                 <span>Explaining in {language}</span>
                 <span className="text-indigo-300 dark:text-indigo-600">•</span>
@@ -606,14 +626,14 @@ export default function UnifiedMaterialInput({
                     }
                   }}
                   placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
-                  className="w-full rounded-xl px-3.5 py-2.5 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-[#1e1b24] dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 pr-8 shadow-xs"
+                  className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-[#1e1b24] dark:text-stone-100 placeholder:text-stone-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 pr-8 shadow-xs"
                 />
                 {videoUrl && (
                   <button
                     type="button"
                     onClick={() => setVideoUrl('')}
                     title="Clear video URL"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-0.5 rounded-md"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-600 hover:text-stone-600 dark:hover:text-stone-200 p-0.5 rounded-md"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -625,7 +645,7 @@ export default function UnifiedMaterialInput({
                 id="explain-video-btn"
                 onClick={handleExplainVideo}
                 disabled={isProcessing || !videoUrl.trim()}
-                className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold shadow-xs disabled:opacity-50 transition-all flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-semibold shadow-xs disabled:opacity-50 transition-all flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0 cursor-pointer disabled:cursor-not-allowed"
               >
                 {isProcessing ? (
                   <>
@@ -641,7 +661,7 @@ export default function UnifiedMaterialInput({
               </button>
             </div>
 
-            <div className="flex items-start gap-1.5 pt-0.5 text-[11px] text-stone-500 dark:text-stone-400 leading-relaxed">
+            <div className="flex items-start gap-1.5 pt-0.5 text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
               <Info className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
               <span>
                 Gemini 3.5 Flash watches the video frames and listens to spoken audio directly on the free tier (up to 8 hrs/day). Generates timestamped milestones, core concepts, and takeaways directly into the workspace below for editing and quizzes.
@@ -651,16 +671,16 @@ export default function UnifiedMaterialInput({
 
           {/* Accessible Fallback: Subtitles & Transcripts */}
           <div className="pt-3 border-t border-stone-200/80 dark:border-stone-800 space-y-2">
-            <label htmlFor="video-transcript-paste" className="block text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-between">
+            <label htmlFor="video-transcript-paste" className="block text-sm font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-stone-500" />
+                <FileText className="w-3.5 h-3.5 text-stone-600" />
                 <span>Paste Video Transcript or Captions (SRT / VTT)</span>
               </span>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
+              <span className="text-sm uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
                 Accessible Fallback
               </span>
             </label>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="text-sm text-stone-600 dark:text-stone-400">
               If the video is private, unlisted, restricted, or from Vimeo, copy the transcript (e.g. from YouTube &ldquo;Show Transcript&rdquo;) or paste subtitle text here.
             </p>
             <textarea
@@ -669,7 +689,7 @@ export default function UnifiedMaterialInput({
               value={videoTranscriptInput}
               onChange={(e) => setVideoTranscriptInput(e.target.value)}
               placeholder="Paste full video transcript or SRT/VTT subtitles here..."
-              className="w-full rounded-xl p-3 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-[#1e1b24] dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-stone-400"
+              className="w-full rounded-xl p-3 text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-[#1e1b24] dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-stone-600"
             />
             {videoTranscriptInput.trim() && (
               <div className="flex justify-end">
@@ -678,7 +698,7 @@ export default function UnifiedMaterialInput({
                   id="load-transcript-btn"
                   onClick={handleLoadTranscript}
                   disabled={isProcessing}
-                  className="px-3.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 dark:bg-stone-700 dark:hover:bg-stone-600 text-white text-xs font-semibold shadow-xs transition-all inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 dark:bg-stone-700 dark:hover:bg-stone-600 text-white text-sm font-semibold shadow-xs transition-all inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   Load Transcript into Workspace
@@ -704,8 +724,8 @@ export default function UnifiedMaterialInput({
             <Mic className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100">Upload Lecture Audio / Video</h4>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 max-w-md mx-auto">
+            <h4 className="text-base font-bold text-stone-900 dark:text-stone-100">Upload Lecture Audio / Video</h4>
+            <p className="text-sm text-stone-600 dark:text-stone-400 mt-0.5 max-w-md mx-auto">
               Transcribes lecture clips automatically using Google&apos;s Gemini 3.5 Transcribe model (WAV, MP3, M4A, WebM up to 15MB). You can also paste transcripts directly.
             </p>
           </div>
@@ -713,7 +733,7 @@ export default function UnifiedMaterialInput({
             type="button"
             onClick={() => audioInputRef.current?.click()}
             disabled={isProcessing}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition-all inline-flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-xs transition-all inline-flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             Choose Audio File
@@ -723,7 +743,7 @@ export default function UnifiedMaterialInput({
 
       {/* EXTRACTED METADATA / SOURCE BADGE (Muted Sage Green) */}
       {extractedMeta && (
-        <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-start justify-between gap-3 text-xs">
+        <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-start justify-between gap-3 text-sm">
           <div className="flex items-start gap-2.5">
             <span className="p-1.5 rounded-lg bg-emerald-200/70 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-100 shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -733,12 +753,12 @@ export default function UnifiedMaterialInput({
                 <span>Loaded from {extractedMeta.sourceType.toUpperCase()}:</span>
                 <span className="font-mono text-stone-700 dark:text-stone-300 truncate max-w-xs">{extractedMeta.sourceName}</span>
                 {extractedMeta.pageCount && (
-                  <span className="px-1.5 py-0.2 rounded-md bg-emerald-200/60 dark:bg-emerald-900 text-[10px]">
+                  <span className="px-1.5 py-0.2 rounded-md bg-emerald-200/60 dark:bg-emerald-900 text-sm">
                     {extractedMeta.pageCount} page{extractedMeta.pageCount > 1 ? 's' : ''}
                   </span>
                 )}
               </div>
-              <p className="text-emerald-800 dark:text-emerald-300/90 text-[11px] mt-0.5">
+              <p className="text-emerald-800 dark:text-emerald-300/90 text-sm mt-0.5">
                 {extractedMeta.warning || 'You can review and edit the extracted content below before generating explanations or quizzes.'}
               </p>
             </div>
@@ -767,15 +787,15 @@ export default function UnifiedMaterialInput({
           value={material}
           onChange={(e) => onMaterialChange(e.target.value)}
           placeholder="Paste lecture notes, or upload a PDF document, image diagram, or video transcript above..."
-          className="w-full rounded-2xl p-4 text-sm bg-white dark:bg-stone-900/90 border border-stone-200 dark:border-stone-700/80 text-[#1e1b24] dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y transition-all font-sans leading-relaxed shadow-xs"
+          className="w-full rounded-2xl p-4 text-base bg-white dark:bg-stone-900/90 border border-stone-200 dark:border-stone-700/80 text-[#1e1b24] dark:text-stone-100 placeholder:text-stone-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y transition-all font-sans leading-relaxed shadow-xs"
           aria-label="Study material content"
         />
 
-        <div className="flex items-center justify-between mt-2 px-1 text-xs text-stone-500 dark:text-stone-400">
+        <div className="flex items-center justify-between mt-2 px-1 text-sm text-stone-600 dark:text-stone-400">
           <div className="flex items-center gap-2">
             <span>{material.length} characters</span>
             {material.length > 15000 && (
-              <span className="text-indigo-600 dark:text-indigo-400 text-[11px] flex items-center gap-1">
+              <span className="text-indigo-600 dark:text-indigo-400 text-sm flex items-center gap-1">
                 <Info className="w-3 h-3" />
                 Long document: Gemma will synthesize core concepts safely.
               </span>
@@ -785,7 +805,7 @@ export default function UnifiedMaterialInput({
             <button
               type="button"
               onClick={handleClear}
-              className="text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 transition-colors cursor-pointer"
+              className="text-stone-600 hover:text-stone-800 dark:hover:text-stone-200 transition-colors cursor-pointer"
             >
               Clear text
             </button>

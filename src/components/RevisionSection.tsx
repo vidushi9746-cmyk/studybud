@@ -44,7 +44,7 @@ export default function RevisionSection({
               Adaptive Revision Masterclass
             </h3>
           </div>
-          <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+          <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
             Gemma 4 tailored this revision using a different angle, memory hooks, and analogies to clear your specific misconceptions.
           </p>
         </div>
@@ -57,7 +57,7 @@ export default function RevisionSection({
 
       {/* Targeted Concepts Badge Bar */}
       {targetedConcepts.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs bg-emerald-50/70 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-200/70 dark:border-emerald-800/50 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2 text-sm bg-emerald-50/70 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-200/70 dark:border-emerald-800/50 shadow-2xs">
           <span className="font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-1">
             <BookOpen className="w-3.5 h-3.5" />
             Remediating:
@@ -74,13 +74,13 @@ export default function RevisionSection({
       )}
 
       {/* Revision Body */}
-      <div className="prose prose-sm dark:prose-invert max-w-none text-stone-800 dark:text-stone-200 leading-relaxed font-sans space-y-4">
+      <div lang={({ English: 'en', Hindi: 'hi', Kannada: 'kn', Hinglish: 'en-IN' } as Record<string, string>)[language] ?? 'en'} className="prose prose-sm dark:prose-invert max-w-none text-stone-800 dark:text-stone-200 leading-relaxed font-sans space-y-4">
         <ReactMarkdown>{formatExplanationForDisplay(revisionContent)}</ReactMarkdown>
       </div>
 
       {/* Post-Revision Action Toolbar */}
       <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <span className="text-xs text-stone-500 dark:text-stone-400">
+        <span className="text-sm text-stone-600 dark:text-stone-400">
           Feel confident with these concepts now?
         </span>
 
@@ -89,7 +89,7 @@ export default function RevisionSection({
             <button
               type="button"
               onClick={onRetakeQuiz}
-              className="px-3.5 py-2 rounded-xl border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold flex items-center gap-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 shadow-2xs"
+              className="px-3.5 py-2 rounded-xl border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-sm font-semibold flex items-center gap-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 shadow-2xs"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Retake Quiz
@@ -100,7 +100,7 @@ export default function RevisionSection({
             type="button"
             onClick={handleMarkMastered}
             disabled={hasMarkedMastered}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-all ${
+            className={`px-4 py-2 rounded-xl text-sm font-semibold shadow-xs flex items-center gap-1.5 transition-all ${
               hasMarkedMastered
                 ? 'bg-emerald-700 text-white cursor-default'
                 : 'bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95'

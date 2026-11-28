@@ -1,119 +1,442 @@
 @import "tailwindcss";
+@import "@fontsource/opendyslexic/400.css";
+@import "@fontsource/opendyslexic/700.css";
+
+/*
+  StudyBud accessibility design system
+  ------------------------------------
+  The <html> element carries data-* attributes (set by AccessibilityProvider
+  and by an inline script in layout.tsx before first paint):
+
+    data-theme   light | dark | sepia | contrast
+    data-font    default | lexend | atkinson | dyslexic
+    data-spacing custom   (line/letter/word spacing sliders were changed)
+    data-motion  reduce   (user asked for reduced motion)
+    data-calm    true     (calm mode: flat, muted, no decoration)
+    data-targets large    (bigger click / tap targets)
+
+  Tailwind's `dark:` variant follows data-theme (dark + contrast) instead of
+  the OS setting, so students can pick a theme themselves.
+*/
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="contrast"], [data-theme="contrast"] *));
 
 :root {
   --background: #faf7f2;
   --foreground: #1e1b24;
   --card-bg: #ffffff;
   --card-border: #e8e3da;
-  --lavender-primary: #6351de;
+  --lavender-primary: #4f46c8;
   --lavender-light: #f3f0fd;
-  --sage-accent: #3d6f4c;
+  --sage-accent: #2f6a42;
   --sage-light: #edf5ef;
+  --focus-ring: #4338ca;
+  --a11y-font-scale: 1;
+  --a11y-line-height: 1.6;
+  --a11y-letter-spacing: 0em;
+  --a11y-word-spacing: 0em;
+  --a11y-font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--a11y-font-family);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #151319;
-    --foreground: #f6f4f8;
-    --card-bg: #1f1d24;
-    --card-border: #312d3b;
-    --lavender-primary: #8b7cf6;
-    --lavender-light: #252033;
-    --sage-accent: #6ba87d;
-    --sage-light: #1c2720;
-  }
+/* ---------- Themes ---------- */
+
+html[data-theme="dark"] {
+  --background: #14121a;
+  --foreground: #f6f4f8;
+  --card-bg: #1f1d24;
+  --card-border: #312d3b;
+  --lavender-primary: #a99dff;
+  --focus-ring: #c4bcff;
+  color-scheme: dark;
 }
 
-html[data-font-size="large"] {
-  font-size: 18px;
+/* Sepia / low-glare: warm paper tones, remaps the neutral + accent scales */
+html[data-theme="sepia"] {
+  --background: #f1e7d0;
+  --foreground: #3b2f1e;
+  --focus-ring: #7a3e00;
+  --color-white: #f8f0dc;
+  --color-stone-50: #f4ead2;
+  --color-stone-100: #ecdfc2;
+  --color-stone-200: #dccba4;
+  --color-stone-300: #c9b588;
+  --color-stone-600: #5a4a30;
+  --color-stone-700: #4a3c27;
+  --color-stone-800: #3b2f1e;
+  --color-stone-900: #2c2315;
+  --color-indigo-50: #ece3cf;
+  --color-indigo-100: #e3d6ba;
+  --color-indigo-600: #7a4a1d;
+  --color-indigo-700: #62390f;
+  --color-indigo-500: #8a5a2b;
+  --color-violet-500: #8a5a2b;
+  --color-emerald-50: #e6ead2;
+  --color-amber-50: #f3e2bd;
+  --color-rose-50: #f1ddcd;
 }
 
-html[data-font-size="xlarge"] {
-  font-size: 20px;
-}
-
-html[data-dyslexic="true"] {
-  letter-spacing: 0.04em;
-  word-spacing: 0.08em;
-  line-height: 1.75;
-}
-
-html[data-contrast="high"] {
+/* High contrast: pure black / white / yellow, strong borders */
+html[data-theme="contrast"] {
   --background: #000000;
   --foreground: #ffffff;
+  --focus-ring: #ffe14d;
+  /* light stone shades are used as TEXT in dark mode, so they map to white;
+     light BACKGROUNDS are forced to black by the rules below */
+  --color-stone-50: #ffffff;
+  --color-stone-100: #ffffff;
+  --color-stone-200: #ffffff;
+  --color-stone-300: #ffffff;
+  --color-stone-400: #ffffff;
+  --color-stone-500: #ffffff;
+  --color-stone-600: #ffffff;
+  --color-stone-700: #ffffff;
+  --color-stone-800: #000000;
+  --color-stone-900: #000000;
+  --color-stone-950: #000000;
+  --color-indigo-200: #ffe14d;
+  --color-indigo-300: #ffe14d;
+  --color-indigo-400: #ffe14d;
+  --color-indigo-500: #ffe14d;
+  --color-indigo-600: #0b3cff;
+  --color-indigo-700: #0b3cff;
+  --color-indigo-800: #000000;
+  --color-indigo-900: #000000;
+  --color-indigo-950: #000000;
+  --color-emerald-300: #6dffa0;
+  --color-emerald-400: #6dffa0;
+  --color-emerald-600: #008a3e;
+  --color-rose-300: #ff9fb0;
+  --color-rose-400: #ff9fb0;
+  --color-rose-600: #c4002b;
+  --color-amber-300: #ffe14d;
+  --color-amber-400: #ffe14d;
+  color-scheme: dark;
+}
+html[data-theme="contrast"] :where(*) {
+  border-color: #ffffff;
 }
 
-html[data-contrast="high"] body {
-  background-color: #000000 !important;
-  color: #ffffff !important;
+/* Safety net for classes written only for the light theme (no dark: partner):
+   dark text on dark backgrounds is the #1 cause of unreadable dark / contrast modes. */
+html[data-theme="dark"] :is(.text-stone-500, .text-stone-600, .text-stone-700, .text-stone-800, .text-stone-900, [class*="text-[#1e1b24]"]):not([class*="dark:text-"]):not([class*="dark:hover:text-"]) {
+  color: #e7e5e4;
+}
+html[data-theme="dark"] :is([class*="text-indigo-7"], [class*="text-indigo-8"], [class*="text-indigo-9"]):not([class*="dark:text-"]):not([class*="dark:hover:text-"]):not([class*="hover:text-white"]) {
+  color: #c7d2fe;
+}
+html[data-theme="dark"] :is([class*="text-emerald-7"], [class*="text-emerald-8"], [class*="text-emerald-9"]):not([class*="dark:text-"]) {
+  color: #a7f3d0;
+}
+html[data-theme="dark"] :is([class*="text-amber-7"], [class*="text-amber-8"], [class*="text-amber-9"]):not([class*="dark:text-"]) {
+  color: #fde68a;
+}
+html[data-theme="dark"] :is([class*="text-rose-7"], [class*="text-rose-8"], [class*="text-rose-9"]):not([class*="dark:text-"]) {
+  color: #fecdd3;
+}
+html[data-theme="contrast"] :is(.text-stone-500, .text-stone-600, .text-stone-700, .text-stone-800, .text-stone-900, [class*="text-[#1e1b24]"]):not([class*="dark:text-"]):not([class*="dark:hover:text-"]) {
+  color: #ffffff;
+}
+html[data-theme="contrast"] :is([class*="text-indigo-7"], [class*="text-indigo-8"], [class*="text-indigo-9"], [class*="text-emerald-7"], [class*="text-emerald-8"], [class*="text-emerald-9"], [class*="text-amber-7"], [class*="text-amber-8"], [class*="text-amber-9"], [class*="text-rose-7"], [class*="text-rose-8"], [class*="text-rose-9"]):not([class*="dark:text-"]):not([class*="hover:text-white"]) {
+  color: #ffe14d;
+}
+html[data-theme="contrast"] :is([class*="bg-white"], [class*="bg-stone-50"], [class*="bg-stone-100"], [class*="bg-stone-200"], [class*="bg-indigo-50"], [class*="bg-indigo-100"], [class*="bg-emerald-50"], [class*="bg-emerald-100"], [class*="bg-emerald-200"], [class*="bg-amber-50"], [class*="bg-amber-100"], [class*="bg-rose-50"], [class*="bg-rose-100"], [class*="bg-[#FAF7F2]"]) {
+  background-color: #000000;
+}
+html[data-theme="contrast"] a,
+html[data-theme="contrast"] .prose a {
+  color: #ffe14d;
+  text-decoration: underline;
 }
 
-html[data-contrast="high"] .bg-white,
-html[data-contrast="high"] .bg-zinc-50,
-html[data-contrast="high"] .bg-amber-50,
-html[data-contrast="high"] .bg-indigo-50,
-html[data-contrast="high"] .bg-emerald-50 {
-  background-color: #000000 !important;
-  border-color: #ffffff !important;
-  color: #ffffff !important;
+/* ---------- Base ---------- */
+
+html {
+  font-size: calc(var(--a11y-font-scale) * 100%);
+  scroll-padding-top: 6rem;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family: var(--a11y-font-family);
+  letter-spacing: var(--a11y-letter-spacing);
+  word-spacing: var(--a11y-word-spacing);
   min-height: 100vh;
+  overflow-wrap: break-word;
 }
 
-/* Accessible visible keyboard focus ring with soft lavender */
-*:focus-visible {
-  outline: 2.5px solid #6351de !important;
-  outline-offset: 2px !important;
+html[data-font="lexend"] {
+  --a11y-font-family: var(--font-lexend), system-ui, sans-serif;
+}
+html[data-font="atkinson"] {
+  --a11y-font-family: var(--font-atkinson), system-ui, sans-serif;
+}
+html[data-font="dyslexic"] {
+  --a11y-font-family: "OpenDyslexic", "Comic Sans MS", system-ui, sans-serif;
 }
 
-/* Ensure select, option, and form controls have explicit, readable contrast across themes */
+/* Custom spacing (unlayered, zero specificity: beats Tailwind's per-size line-heights) */
+html[data-spacing="custom"] :where(p, li, label, span, div, h1, h2, h3, h4, button, a, legend, summary, td, th) {
+  line-height: var(--a11y-line-height);
+}
+html[data-spacing="custom"] :where(p, li) {
+  margin-bottom: calc((var(--a11y-line-height) - 1.4) * 0.5em);
+}
+
+/* Reflow: flex/grid children may shrink, controls never exceed their container (WCAG 1.4.10) */
+.grid > *,
+:where(.flex, .inline-flex) > :where(div, section, article, aside, nav, ul, ol, form, p, h1, h2, h3, label) {
+  min-width: 0;
+}
+select,
+input:not([type="checkbox"]):not([type="radio"]),
+textarea {
+  max-width: 100%;
+}
+button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Readable line length for long text */
+.prose {
+  max-width: 70ch !important;
+}
+
+/* Text inputs always readable in every theme */
 select,
 input,
 textarea {
   color: #1e1b24;
 }
-
-@media (prefers-color-scheme: dark) {
-  select,
-  input,
-  textarea {
-    color: #f6f4f8;
-  }
+html[data-theme="dark"] select,
+html[data-theme="dark"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] textarea {
+  color: #f6f4f8;
 }
-
+html[data-theme="sepia"] select,
+html[data-theme="sepia"] input,
+html[data-theme="sepia"] textarea {
+  color: #3b2f1e;
+  background-color: #f8f0dc;
+}
+html[data-theme="contrast"] select,
+html[data-theme="contrast"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html[data-theme="contrast"] textarea {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
 select option {
   background-color: #ffffff;
   color: #1e1b24;
 }
+html[data-theme="dark"] select option {
+  background-color: #1f1d24;
+  color: #f6f4f8;
+}
+html[data-theme="contrast"] select option {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+::placeholder {
+  color: #57534e;
+  opacity: 1;
+}
+html[data-theme="dark"] ::placeholder {
+  color: #b5aec0;
+}
+html[data-theme="contrast"] ::placeholder {
+  color: #dddddd;
+}
 
-@media (prefers-color-scheme: dark) {
-  select option {
-    background-color: #1f1d24;
-    color: #f6f4f8;
+/* ---------- Focus & targets ---------- */
+
+*:focus-visible {
+  outline: 3px solid var(--focus-ring) !important;
+  outline-offset: 3px !important;
+  border-radius: 6px;
+}
+
+/* Minimum 44x44 CSS px targets (comfortably above WCAG 2.2 AA 24px) */
+button,
+select,
+[role="button"],
+[role="tab"],
+summary {
+  min-height: 44px;
+}
+button:not(.inline-link),
+[role="button"] {
+  min-width: 44px;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.4rem;
+  height: 1.4rem;
+  accent-color: #4f46e5;
+}
+html[data-targets="large"] :is(button, select, [role="button"], [role="tab"], summary) {
+  min-height: 56px;
+  min-width: 56px;
+  font-size: 1.05em;
+}
+html[data-targets="large"] input[type="checkbox"],
+html[data-targets="large"] input[type="radio"] {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+/* ---------- Skip link & helpers ---------- */
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 200;
+  transform: translateY(-200%);
+  padding: 0.85rem 1.25rem;
+  border-radius: 0.75rem;
+  background: #1e1b24;
+  color: #ffffff;
+  font-weight: 700;
+  border: 3px solid #ffe14d;
+  transition: transform 0.15s;
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+.sr-only-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="allow"]) *,
+  html:not([data-motion="allow"]) *::before,
+  html:not([data-motion="allow"]) *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---------- Calm mode (sensory-friendly) ---------- */
+
+html[data-calm="true"] *,
+html[data-calm="true"] *::before,
+html[data-calm="true"] *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  animation: none !important;
+  background-image: none !important;
+}
+html[data-calm="true"] body {
+  filter: saturate(0.75);
+}
+html[data-calm="true"] .backdrop-blur-md {
+  backdrop-filter: none !important;
+}
+
+/* ---------- Reading ruler ---------- */
+
+.reading-ruler-band {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 3.2em;
+  pointer-events: none;
+  z-index: 90;
+  border-top: 2px solid var(--focus-ring);
+  border-bottom: 2px solid var(--focus-ring);
+  background: rgba(255, 225, 77, 0.18);
+}
+.reading-ruler-shade {
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 89;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Read-aloud highlight ---------- */
+
+mark.tts-word {
+  background: #ffe14d;
+  color: #111111;
+  padding: 0 0.15em;
+  border-radius: 0.25em;
+}
+
+/* ---------- Print: large-print version of the explanation ---------- */
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    font-size: 18pt !important;
+    line-height: 1.8 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  .print-area * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+  .no-print {
+    display: none !important;
   }
 }
 
-html[data-contrast="high"] select,
-html[data-contrast="high"] input,
-html[data-contrast="high"] textarea {
-  background-color: #000000 !important;
-  color: #ffffff !important;
-  border-color: #ffffff !important;
-}
-
-html[data-contrast="high"] select option {
-  background-color: #000000 !important;
-  color: #ffffff !important;
+/* ---------- Small screens: rem-based padding shrinks so 200% text still fits 320px (WCAG 1.4.10) ---------- */
+@media (max-width: 480px) {
+  main {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+  [class*="rounded-3xl"] {
+    padding: 0.75rem !important;
+  }
+  [role="tab"] {
+    padding: 0.5rem !important;
+  }
+  [role="tablist"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  [role="tablist"] > * {
+    grid-column: auto !important;
+  }
 }

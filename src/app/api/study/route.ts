@@ -250,6 +250,47 @@ export async function POST(req: Request) {
     }
 
     // -------------------------------------------------------------
+    // ACTION 1b: TRANSFORM (accessible re-formatting of an explanation)
+    // -------------------------------------------------------------
+    if (action === 'transform') {
+      const mode = body.mode;
+      const instructions: Record<string, string> = {
+        shorter:
+          'Rewrite the text below much shorter: at most 5 short sentences. Keep only the most important ideas. Do not add new facts.',
+        simpler:
+          'Rewrite the text below in very plain language for a reader who finds long or complex text hard. Use short sentences (under 15 words), common words, and one idea per sentence. Define any hard word in brackets. Do not add new facts.',
+        bullets:
+          'Rewrite the text below as a clear bullet-point list. Group related points under short bold headings. Each bullet must be one short line. Do not add new facts.',
+        mindmap:
+          'Turn the text below into a text-based mind map written as a nested Markdown list. The top level is the central topic, the second level the main branches, the third level the details. Keep every item under 8 words. Do not add new facts.',
+        steps:
+          'Turn the text below into a numbered step-by-step guide. One action or idea per step, each step one short sentence. Do not add new facts.',
+      };
+      if (!mode || !instructions[mode]) {
+        return NextResponse.json({ success: false, error: `Unsupported transform mode: "${mode}"` }, { status: 400 });
+      }
+      const transformPrompt = [
+        'You are StudyBud, an accessibility-first study assistant.',
+        langInstruction,
+        instructions[mode],
+        FORMATTING_REQUIREMENTS,
+        'TEXT TO REWRITE:',
+        material.trim(),
+      ].join('\n\n');
+      const { text: rawTransformed, modelUsed: transformModel } = await generateContentWithQuotaResilience(
+        ai,
+        modelName,
+        transformPrompt
+      );
+      return NextResponse.json({
+        success: true,
+        action: 'transform',
+        model: transformModel,
+        explanation: formatExplanationForDisplay(rawTransformed || 'No text generated.'),
+      });
+    }
+
+    // -------------------------------------------------------------
     // ACTION 2: QUIZ GENERATION
     // -------------------------------------------------------------
     if (action === 'quiz') {
