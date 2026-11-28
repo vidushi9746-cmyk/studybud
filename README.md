@@ -159,6 +159,8 @@ StudyBud is designed to be comfortable for students with dyslexia, ADHD, low vis
 
 **Quiz helpers**: read the question aloud, two gentle hints (a nudge, then one wrong answer is ruled out), answer by voice ("option B", "the second one" or the answer itself), or press 1 to 4. Hints never change the score.
 
+**Share with a parent, carer or teacher**: on the Progress tab the student picks what to include (study days, quiz scores, ideas to practise, topics), previews it, then copies, downloads, prints or shares it. A private link opens a read-only page (`/shared`); the report lives in the part of the link after `#`, which is never sent to a server. Notes and answers are never included.
+
 ### Tests
 
 ```bash
