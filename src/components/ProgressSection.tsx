@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { History, Award, BookOpen, Trash2, ShieldCheck, CheckCircle2, TrendingUp, Sparkles, ExternalLink } from 'lucide-react';
+import ShareProgress from '@/components/ShareProgress';
 import { QuizHistoryItem, StudySessionItem, WeakConceptEntry } from '@/types/study';
 
 interface ProgressSectionProps {
@@ -61,6 +62,7 @@ export default function ProgressSection({
           ))}
         </ul>
       </section>
+      <ShareProgress quizHistory={quizHistory} studyHistory={studyHistory} weakConcepts={weakConcepts} />
       {/* Header and Privacy/Storage Distinction Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-200/80 dark:border-stone-800">
         <div>

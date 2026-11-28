@@ -28,6 +28,8 @@ import { useA11y } from '@/components/AccessibilityProvider';
 import QuizPlayer from '@/components/QuizPlayer';
 import RevisionSection from '@/components/RevisionSection';
 import ProgressSection from '@/components/ProgressSection';
+import { useOnlineStatus } from '@/lib/useOnlineStatus';
+import { saveLastLesson, loadLastLesson, clearLastLesson, SavedLesson } from '@/lib/lastLesson';
 import UnifiedMaterialInput from '@/components/UnifiedMaterialInput';
 import VoiceQuestionInput from '@/components/VoiceQuestionInput';
 import { SAMPLE_LESSONS } from '@/lib/sampleLessons';
@@ -62,6 +64,8 @@ export default function StudyBudHome() {
   const { settings: a11y, scrollBehavior, announce } = useA11y();
   // Client hydration safe state
   const [isClient, setIsClient] = useState(false);
+  const online = useOnlineStatus();
+  const [savedLesson, setSavedLesson] = useState<SavedLesson | null>(null);
   const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_PREFERENCES);
   const [modelName, setModelName] = useState<string>('gemma-4-26b-a4b-it');
   const [isModelReady, setIsModelReady] = useState<boolean>(false);
@@ -114,6 +118,20 @@ export default function StudyBudHome() {
     }, 150);
   };
 
+  // Keep the current lesson on this device so it can be reopened later, even offline
+  useEffect(() => {
+    saveLastLesson({ material, explanation, quiz: quizQuestions, revision: revisionContent, language });
+  }, [material, explanation, quizQuestions, revisionContent, language]);
+  const restoreLesson = () => {
+    if (!savedLesson) return;
+    setMaterial(savedLesson.material);
+    setExplanation(savedLesson.explanation);
+    setQuizQuestions(savedLesson.quiz);
+    setRevisionContent(savedLesson.revision);
+    setLanguage(savedLesson.language);
+    setSavedLesson(null);
+    announce('Your saved lesson is open.');
+  };
   // Initial load: safely pull from localStorage and check backend health
   useEffect(() => {
     setIsClient(true);
@@ -124,6 +142,7 @@ export default function StudyBudHome() {
     setWeakConcepts(getStoredWeakConcepts());
     setQuizHistory(getStoredQuizHistory());
     setStudyHistory(getStoredStudyHistory());
+    setSavedLesson(loadLastLesson());
 
     // Health check with server
     fetch('/api/study')
@@ -345,6 +364,8 @@ export default function StudyBudHome() {
   const handleClearAllData = () => {
     if (confirm('Clear all local quiz history and weak concepts from this browser?')) {
       clearAllLocalLearningData();
+      clearLastLesson();
+      setSavedLesson(null);
       setWeakConcepts([]);
       setQuizHistory([]);
       setStudyHistory([]);
@@ -479,6 +500,19 @@ export default function StudyBudHome() {
           />
         ) : (
           <div className="space-y-8">
+            {savedLesson && !explanation && !quizQuestions && (
+              <section aria-labelledby="saved-lesson-heading" className="rounded-2xl border-2 border-emerald-700 bg-emerald-50 dark:bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 id="saved-lesson-heading" className="font-bold text-stone-900 dark:text-stone-100">Continue where you left off</h2>
+                  <p className="text-stone-700 dark:text-stone-300">
+                    Saved on this device {new Date(savedLesson.savedAt).toLocaleString()}. {savedLesson.quiz ? 'Includes a quiz. ' : ''}Works without internet.
+                  </p>
+                </div>
+                <button type="button" onClick={restoreLesson} className="px-5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold border-2 border-emerald-900 cursor-pointer">
+                  Open saved lesson
+                </button>
+              </section>
+            )}
             {/* ONE CLEAR NEXT STEP (+ timer in focus mode) */}
             <NextStepCard
               hasMaterial={material.trim().length > 0}
@@ -643,12 +677,17 @@ export default function StudyBudHome() {
                       </label>
                     </div>
 
+                    {!online && (
+                      <p className="w-full text-amber-900 dark:text-amber-200 font-semibold" data-testid="needs-internet">
+                        Explain and Quiz need internet. Reconnect to use them, or open your saved lesson if you have one.
+                      </p>
+                    )}
                     {/* Action Buttons: Explain & Generate Quiz */}
                     <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
                       <button
                         type="button"
                         onClick={handleGenerateQuiz}
-                        disabled={isGeneratingQuiz || isExplaining || !material.trim()}
+                        disabled={isGeneratingQuiz || isExplaining || !material.trim() || !online}
                         className="px-4 py-2.5 rounded-2xl border border-stone-300/90 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-semibold text-sm transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs cursor-pointer"
                       >
                         {isGeneratingQuiz ? (
@@ -667,7 +706,7 @@ export default function StudyBudHome() {
                       <button
                         type="button"
                         onClick={handleExplain}
-                        disabled={isExplaining || isGeneratingQuiz || !material.trim()}
+                        disabled={isExplaining || isGeneratingQuiz || !material.trim() || !online}
                         className="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         {isExplaining ? (
@@ -963,6 +1002,7 @@ export default function StudyBudHome() {
                     onQuizComplete={handleQuizComplete}
                     onRequestRevision={handleRequestRevision}
                     isRevising={isRevising}
+                    language={language}
                   />
                 </section>
               )}

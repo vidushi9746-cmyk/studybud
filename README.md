@@ -153,6 +153,14 @@ StudyBud is designed to be comfortable for students with dyslexia, ADHD, low vis
 
 **Keyboard shortcuts** (can be switched off): `?` help, `A` accessibility panel, `R` read aloud, `E` explain, `Q` quiz, `F` focus mode, `/` jump to the material box, `1` and `2` switch tabs.
 
+**Image descriptions**: when you upload a picture or diagram, StudyBud writes a short alt text (editable) and a full description with labels and key ideas. Both can be read aloud or copied.
+
+**Offline mode**: after the first visit StudyBud opens without internet (service worker, installable as an app). Your latest lesson and quiz are saved on the device ("Continue where you left off"). Quizzes, hints and read aloud keep working offline. New explanations and quizzes need internet, and a banner says so. API calls are never cached.
+
+**Quiz helpers**: read the question aloud, two gentle hints (a nudge, then one wrong answer is ruled out), answer by voice ("option B", "the second one" or the answer itself), or press 1 to 4. Hints never change the score.
+
+**Share with a parent, carer or teacher**: on the Progress tab the student picks what to include (study days, quiz scores, ideas to practise, topics), previews it, then copies, downloads, prints or shares it. A private link opens a read-only page (`/shared`); the report lives in the part of the link after `#`, which is never sent to a server. Notes and answers are never included.
+
 ### Tests
 
 ```bash

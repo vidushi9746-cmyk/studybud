@@ -1,14 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CheckCircle2, XCircle, AlertCircle, Sparkles, RefreshCw, HelpCircle, ArrowRight } from 'lucide-react';
-import { QuizQuestion, QuizSubmissionResult } from '@/types/study';
+import { CheckCircle2, XCircle, AlertCircle, Sparkles, RefreshCw, HelpCircle, ArrowRight, Lightbulb, Mic, Volume2 } from 'lucide-react';
+import { useA11y } from '@/components/AccessibilityProvider';
+import { matchSpokenAnswer } from '@/lib/answerMatcher';
+import { QuizQuestion, QuizSubmissionResult, SupportedLanguage } from '@/types/study';
+const SPEECH_LANG: Record<SupportedLanguage, string> = { English: 'en-US', Hindi: 'hi-IN', Kannada: 'kn-IN', Hinglish: 'en-IN' };
 
 interface QuizPlayerProps {
   questions: QuizQuestion[];
   onQuizComplete: (result: QuizSubmissionResult) => void;
   onRequestRevision: (missedConcepts: string[], missedDetails: QuizSubmissionResult['missedQuestions']) => void;
   isRevising?: boolean;
+  language?: SupportedLanguage;
 }
 
 export default function QuizPlayer({
@@ -16,7 +20,61 @@ export default function QuizPlayer({
   onQuizComplete,
   onRequestRevision,
   isRevising = false,
+  language = 'English',
 }: QuizPlayerProps) {
+  const { announce } = useA11y();
+  // Hints: level 1 = a nudge, level 2 = one wrong answer is ruled out. Never affects the score.
+  const [hintLevel, setHintLevel] = useState<Record<number, number>>({});
+  const [listeningId, setListeningId] = useState<number | null>(null);
+  const [voiceMessage, setVoiceMessage] = useState<Record<number, string>>({});
+  const recognitionRef = React.useRef<any>(null);
+  const speechSupported = typeof window !== 'undefined' && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+  const eliminatedIndex = (q: QuizQuestion): number | null => {
+    if ((hintLevel[q.id] ?? 0) < 2) return null;
+    const sel = selectedAnswers[q.id];
+    const idx = q.options.findIndex((_, i) => i !== q.correctAnswerIndex && i !== sel);
+    return idx >= 0 ? idx : null;
+  };
+  const showHint = (q: QuizQuestion) => {
+    const next = Math.min(2, (hintLevel[q.id] ?? 0) + 1);
+    setHintLevel((h) => ({ ...h, [q.id]: next }));
+    announce(next === 1 ? `Hint: ${q.hint || 'Think about ' + q.concept}` : 'One wrong answer has been ruled out');
+  };
+  const readQuestionAloud = (q: QuizQuestion) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const text = `${q.question}. ${q.options.map((o, i) => `Option ${String.fromCharCode(65 + i)}. ${o}.`).join(' ')}`;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = SPEECH_LANG[language];
+    window.speechSynthesis.speak(u);
+  };
+  const answerByVoice = (q: QuizQuestion) => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) return;
+    recognitionRef.current?.abort?.();
+    const rec = new SR();
+    recognitionRef.current = rec;
+    rec.lang = SPEECH_LANG[language];
+    rec.interimResults = false;
+    rec.maxAlternatives = 3;
+    const say = (m: string) => { setVoiceMessage((v) => ({ ...v, [q.id]: m })); announce(m); };
+    rec.onstart = () => { setListeningId(q.id); say('Listening. Say an option letter, like option B, or say the answer.'); };
+    rec.onerror = (e: any) => { setListeningId(null); say(e.error === 'not-allowed' ? 'Microphone is blocked. Allow it in your browser settings, or choose with the keyboard.' : 'I could not hear you. Try again, or choose with the keyboard.'); };
+    rec.onend = () => setListeningId(null);
+    rec.onresult = (e: any) => {
+      const alts: string[] = Array.from(e.results[0] as ArrayLike<any>).map((a: any) => a.transcript);
+      for (const t of alts) {
+        const idx = matchSpokenAnswer(t, q.options);
+        if (idx !== null && idx !== eliminatedIndex(q)) {
+          handleSelectOption(q.id, idx);
+          say(`Heard "${t}". Selected option ${String.fromCharCode(65 + idx)}. You can change it before you submit.`);
+          return;
+        }
+      }
+      say(`I heard "${alts[0]}" but I am not sure which option that is. Please try again.`);
+    };
+    try { rec.start(); } catch { setListeningId(null); }
+  };
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [result, setResult] = useState<QuizSubmissionResult | null>(null);
@@ -215,12 +273,49 @@ export default function QuizPlayer({
                 )}
               </div>
 
+              {/* Helpers: read aloud, hint, voice (never affect the score) */}
+              {!isSubmitted && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label={`Help for question ${qIndex + 1}`}>
+                  <button type="button" onClick={() => readQuestionAloud(q)} className="inline-flex items-center gap-2 px-3 rounded-xl border-2 border-stone-400 dark:border-stone-500 font-semibold text-stone-900 dark:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer">
+                    <Volume2 className="w-4 h-4" aria-hidden="true" /> Read question aloud
+                  </button>
+                  <button type="button" onClick={() => showHint(q)} disabled={(hintLevel[q.id] ?? 0) >= 2} className="inline-flex items-center gap-2 px-3 rounded-xl border-2 border-amber-600 text-amber-900 dark:text-amber-200 font-semibold hover:bg-amber-50 dark:hover:bg-amber-950/40 disabled:opacity-60 cursor-pointer">
+                    <Lightbulb className="w-4 h-4" aria-hidden="true" />
+                    {(hintLevel[q.id] ?? 0) === 0 ? 'Give me a hint' : (hintLevel[q.id] ?? 0) === 1 ? 'Another hint: rule one out' : 'No more hints'}
+                  </button>
+                  {speechSupported && (
+                    <button type="button" onClick={() => answerByVoice(q)} aria-pressed={listeningId === q.id} className="inline-flex items-center gap-2 px-3 rounded-xl border-2 border-indigo-700 text-indigo-900 dark:text-indigo-200 font-semibold hover:bg-indigo-50 dark:hover:bg-indigo-950/40 cursor-pointer">
+                      <Mic className="w-4 h-4" aria-hidden="true" /> {listeningId === q.id ? 'Listening...' : 'Answer by voice'}
+                    </button>
+                  )}
+                </div>
+              )}
+              {!isSubmitted && (hintLevel[q.id] ?? 0) >= 1 && (
+                <p className="mt-3 p-3 rounded-xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-stone-900 dark:text-stone-100" data-testid="quiz-hint">
+                  <strong>Hint: </strong>{q.hint || `Think about ${q.concept}.`}
+                </p>
+              )}
+              {voiceMessage[q.id] && !isSubmitted && (
+                <p className="mt-2 text-stone-700 dark:text-stone-300" data-testid="voice-message">{voiceMessage[q.id]}</p>
+              )}
               {/* Options */}
-              <div className="space-y-2 mt-3" role="radiogroup" aria-label={`Options for Question ${qIndex + 1}`}>
+              <div
+                className="space-y-2 mt-3"
+                role="radiogroup"
+                aria-label={`Options for Question ${qIndex + 1}. Press 1 to 4 to choose quickly.`}
+                onKeyDown={(e) => {
+                  const n = Number(e.key);
+                  if (n >= 1 && n <= q.options.length && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    e.stopPropagation();
+                    if (n - 1 !== eliminatedIndex(q)) handleSelectOption(q.id, n - 1);
+                  }
+                }}
+              >
                 {q.options.map((opt, optIndex) => {
                   const isOptionSelected = selected === optIndex;
                   const isOptionCorrect = isSubmitted && optIndex === q.correctAnswerIndex;
                   const isOptionWrongSelected = isSubmitted && isOptionSelected && !isOptionCorrect;
+                  const isRuledOut = !isSubmitted && eliminatedIndex(q) === optIndex;
 
                   let optionStyle = 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:border-indigo-300 dark:hover:border-indigo-700 text-[#1e1b24] dark:text-stone-100';
 
@@ -237,21 +332,22 @@ export default function QuizPlayer({
                       key={optIndex}
                       className={`flex items-center gap-3 p-3 rounded-xl border text-base cursor-pointer transition-all ${optionStyle} ${
                         isSubmitted ? 'cursor-default' : ''
-                      }`}
+                      } ${isRuledOut ? 'opacity-70 line-through' : ''}`}
                     >
                       <input
                         type="radio"
                         name={`question-${q.id}`}
                         value={optIndex}
                         checked={isOptionSelected}
-                        disabled={isSubmitted}
+                        disabled={isSubmitted || isRuledOut}
                         onChange={() => handleSelectOption(q.id, optIndex)}
                         className="w-4 h-4 text-indigo-600 focus:ring-indigo-500 border-stone-300 dark:border-stone-700"
                       />
                       <span className="font-mono text-sm font-bold text-stone-600 dark:text-stone-400 uppercase">
                         {String.fromCharCode(65 + optIndex)}.
                       </span>
-                      <span className="flex-1 text-[#1e1b24] dark:text-stone-100">{opt}</span>
+                      <span className="flex-1 text-[#1e1b24] dark:text-stone-100">{opt}{isRuledOut && <span className="sr-only"> (ruled out by hint)</span>}</span>
+                      {isRuledOut && <span aria-hidden="true" className="no-underline text-sm font-semibold">ruled out</span>}
 
                       {/* Icon for feedback */}
                       {isOptionCorrect && (

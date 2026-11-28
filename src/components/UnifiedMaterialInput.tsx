@@ -1,5 +1,6 @@
 'use client';
 
+import ImageDescription from '@/components/ImageDescription';
 import React, { useState, useRef } from 'react';
 import {
   FileText,
@@ -171,6 +172,7 @@ export default function UnifiedMaterialInput({
         sourceName: file.name,
         text: data.text,
         description: data.description,
+        altText: data.altText,
       });
       setProcessingStatus('');
     } catch (err: any) {
@@ -582,14 +584,24 @@ export default function UnifiedMaterialInput({
             <Upload className="w-3.5 h-3.5" />
             Choose Image File
           </button>
-          {imagePreviewUrl && (
+          {imagePreviewUrl && !extractedMeta?.text && (
             <div className="mt-2 flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={imagePreviewUrl}
-                alt="Uploaded study diagram thumbnail"
+                alt="Uploaded study image, description in progress"
                 className="max-h-36 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs"
               />
             </div>
+          )}
+          {imagePreviewUrl && extractedMeta?.sourceType === 'image' && extractedMeta.text && (
+            <ImageDescription
+              previewUrl={imagePreviewUrl}
+              altText={extractedMeta.altText ?? ''}
+              fullDescription={extractedMeta.text}
+              language={language}
+              onAltTextChange={(v) => onExtractedMetaChange({ ...extractedMeta, altText: v })}
+            />
           )}
         </div>
       )}
